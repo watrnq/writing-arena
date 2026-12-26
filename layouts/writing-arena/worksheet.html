@@ -1,0 +1,46 @@
+{{- /*  A4 一頁的學習單（261225 r8）。獨立版型，不走 baseof：白底、只有黑色，影印機印得清楚。
+    題目全部自編，和題庫裡的不一樣，學生玩過遊戲也能寫。參考答案在教室頁，不印在這裡。
+    改內容之後要重跑 tool/261225_r8_worksheet.py，確認還是一頁。  */ -}}
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ .Title }}｜{{ site.Title }}</title><meta name="description" content="{{ .Description }}"><link rel="canonical" href="{{ .Permalink }}"><link rel="icon" href="/favicon.svg">
+<style>
+@page{size:A4;margin:14mm 16mm}
+*{box-sizing:border-box}body{margin:0;background:#e9e9ec;color:#111;font:11.5pt/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.bar{display:flex;gap:16px;align-items:center;justify-content:center;padding:14px;font-size:15px}.bar button{font:inherit;padding:10px 20px;border:0;border-radius:8px;background:#111;color:#fff;cursor:pointer}.bar a{color:#111}
+.a4{width:210mm;max-width:100%;margin:0 auto 24px;padding:14mm 16mm;background:#fff}
+h1{font-size:19pt;line-height:1.3;margin:0}.who{display:flex;gap:8mm;margin:3mm 0 5mm}.who span{flex:1;border-bottom:1px solid #111;padding-bottom:1mm}.who .s{flex:0 0 38mm}
+h2{font-size:13pt;margin:5mm 0 1.5mm}p{margin:0 0 1.5mm}
+.q{display:grid;grid-template-columns:1fr 1fr;gap:5mm;padding:2.5mm 0;border-top:1px solid #999}.q b{font-weight:700}.q small,.r small{display:block;font-size:10pt;color:#444}.q .t{font-size:13pt;font-weight:700;line-height:1.8}
+.q.h{padding:1mm 0;font-size:10pt;color:#444}
+.w{border-bottom:1px solid #777;height:8.5mm}.r{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.l{border:1px solid #111;border-radius:2mm;padding:3mm}
+table{width:100%;border-collapse:collapse;margin-top:2.5mm}td,th{border:1px solid #111;padding:1.2mm 2.5mm;text-align:left;font-weight:400}th{font-weight:700}td+td,th+th{width:26mm;text-align:center}
+@media screen and (max-width:700px){.a4{padding:20px 16px}.q,.r{grid-template-columns:1fr}.who{flex-wrap:wrap}}
+@media print{body{background:#fff}.bar{display:none}.a4{width:auto;margin:0;padding:0}}
+</style></head><body>
+<div class="bar"><button type="button" onclick="print()">列印</button><a href="/writing-arena/classroom/">教案和參考答案</a></div>
+<main class="a4">
+<h1>標題說了什麼，內文說了什麼</h1>
+<div class="who"><span class="s">班級</span><span class="s">座號</span><span>姓名</span></div>
+
+<h2>一、圈出來</h2>
+<p>把標題裡「內文沒有說」的字圈起來。標題漏掉的重要字，補在旁邊。</p>
+<div class="q h"><div>內文</div><div>標題</div></div>
+<div class="q"><div>如果廚師補齊，餐廳會恢復賣早餐。</div><div><span class="t">學校餐廳恢復賣早餐</span></div></div>
+<div class="q"><div>一位住戶說，燈亮後比較敢散步。</div><div><span class="t">裝了燈，住戶全都敢出門了</span></div></div>
+<div class="q"><div>校門口的樹倒了，學校還在查原因。</div><div><span class="t">校門口驚傳倒樹，疑似有人偷懶沒檢查</span></div></div>
+
+<h2>二、有回答到嗎</h2>
+<p>你在網路上買的書包，拉鍊第二天就壞了。你寫信去問，收到其中一封回信。</p>
+<div class="r"><div class="l"><small>回信甲</small>感謝您的來信，我們非常重視您的意見，已轉達相關單位，會盡快處理。</div><div class="l"><small>回信乙</small>拉鍊壞了是我們沒檢查好。新的明天寄，週五沒收到請打分機 6。</div></div>
+<table><tr><th>信裡有沒有寫到</th><th>甲</th><th>乙</th></tr><tr><td>你遇到的是什麼事</td><td></td><td></td></tr><tr><td>他們會做什麼</td><td></td><td></td></tr><tr><td>什麼時候</td><td></td><td></td></tr><tr><td>可以找誰</td><td></td><td></td></tr></table>
+
+<h2>三、換你寫</h2>
+<p>內文：圖書館調查 80 位同學，有 52 位希望午休開放。館長說人手不夠，會先試開兩週。</p>
+<p>寫一則 20 字以內的標題。規則：每個字都要在內文找得到根據。</p>
+<div class="w"></div>
+
+<h2>四、帶走一句話</h2>
+<p>下次看到很聳動的標題，我會先問：</p>
+<div class="w"></div>
+</main></body></html>

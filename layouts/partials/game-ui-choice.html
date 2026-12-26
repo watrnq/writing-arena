@@ -7,6 +7,7 @@
   <div class="brief" id="qBrief">載入中…</div>
   <div class="meta"><span class="tag" id="qCat"></span><span class="tag" id="qFormat"></span><span class="tag g" id="qDiff"></span></div>
   <div class="opts" id="opts"></div>
+  <button type="button" class="linkbtn" id="btnRest" hidden></button>
   <div class="confrow" id="confRow">
     <div class="conftip" id="confTip"></div>
     <div class="row">
@@ -19,14 +20,21 @@
 
 <div id="result">
   <section class="card" aria-live="polite">
-    <div class="lbl">解 答</div>
     <div class="chead" id="cHead"></div>
     <div class="csub" id="cSub"></div>
     <div class="cmoved" id="cMoved"></div>
     <div class="cwhy" id="cWhy"></div>
     <div class="csrc" id="cSrc"></div>
     <div class="cstat" id="cStat"></div>
+    <div class="next"><button class="go" id="btnNext">下一題</button><button class="ghost" id="btnShare">考考朋友</button></div>
+    <div class="sharemsg" id="shareMsg" aria-live="polite"></div>
   </section>
-  <section class="duelbox" id="dayShare" hidden style="margin:18px 0"></section>
-  <div class="next"><button class="go" id="btnNext">下一題</button></div>
+  <section class="card duelbox" id="dayShare" hidden></section>
+  {{/* 261225 r8：原文與白話，目前只有詩詞那款有（notes-tw-poetry.js） */}}
+  <section class="card poem" id="cPoem" hidden></section>
+
+  {{- /* 261225 r8：這款遊戲對應的說明文。front matter 的 read 寫檔名，找不到就不出現 */}}
+  {{- with .Params.read }}{{ with $.Site.GetPage (printf "/writing-arena/%s" .) }}
+  <a class="tcard readmore" href="{{ .RelPermalink }}"><b>{{ .Title }}</b><span>{{ .Description }}</span></a>
+  {{- end }}{{ end }}
 </div>

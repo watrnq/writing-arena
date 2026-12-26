@@ -11,6 +11,8 @@
 {{ partial "ads.html" . }}
 {{ partial "arena-foot.html" . }}
 </div>
+{{- /* 261225 r8：記第一次來的管道，要在遊戲程式之前 */ -}}
+{{ with resources.Get "js/src.js" | fingerprint }}<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>{{ end }}
 {{ block "scripts" . }}{{ end }}
 </body>
 </html>

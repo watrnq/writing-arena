@@ -17,9 +17,11 @@ if(CLASS){window.LIVE=false; document.body.classList.add("classroom")}
 const DAYNO=()=>Math.floor((Date.now()+288e5)/864e5);
 const DAYIDS=window.DAYIDS||[];
 const DAY=!CLASS&&URLQ.get("day")==="1"&&DAYIDS.length>0&&GAMES.length>0&&DAYIDS[DAYNO()%DAYIDS.length]===GAMES[0].id;
-let dayUsed=false;
+let dayUsed=false, oneUsed=false;
 const dayIdx=()=>(Math.floor(DAYNO()/DAYIDS.length)*37+11)%G.topics.length;
-const askedIdx=()=>{ if(!CLASS)return [];
+/* 261225 r8：選擇題的「考考朋友」用 ?q=<題目 id> 開同一題。不是教室模式時只認題目 id，而且只收一題。 */
+const askedIdx=()=>{
+ if(!CLASS){const i=G.topics.findIndex(t=>t.id&&t.id===URLQ.get("q")); return i>=0&&!oneUsed?[i]:[]}
  const out=(URLQ.get("q")||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>{
   const byId=G.topics.findIndex(t=>t.id===x); return byId>=0?byId:/^\d+$/.test(x)?+x-1:-1});
  return [...new Set(out)].filter(i=>i>=0&&i<G.topics.length).slice(0,20)};
@@ -54,17 +56,36 @@ function setGame(id,keep){
  G=g; CAT="全部";
  document.body.style.setProperty("--aura1",g.aura[0]); document.body.style.setProperty("--aura2",g.aura[1]);
  if($("input"))$("input").placeholder=g.ask; $("gGoal").textContent=g.goal;
+ /* 261225 r8：主持人試玩客服那款，寫成了新聞標題 —— 畫面沒說他是誰、寫給誰。遊戲可以自己換這兩個標籤。 */
+ if(g.briefLabel&&$("briefLbl"))$("briefLbl").textContent=g.briefLabel; if(g.workLabel&&$("workLbl"))$("workLbl").textContent=g.workLabel;
+ paintIntro();
  drawGames(); drawCats();
  if(!keep)newRound();
  renderStats();
 }
 function newRound(){
  const ask=askedIdx();
- if(ask.length){S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
+ if(ask.length){oneUsed=true;S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
  if(DAY&&!dayUsed){dayUsed=true;S={queue:[dayIdx()],i:0,total:0,results:[],text:"",shown:null};return render()}
  let p=poolIdx(); if(!p.length){CAT="全部";p=poolIdx();drawCats()}
- S={queue:shuffle(p).slice(0,Math.min(5,p.length)),i:0,total:0,results:[],text:"",shown:null};
+ let q=shuffle(p);
+ /* 261225 r8：第一次玩的人，第一題從遊戲挑好的 first 裡抽。看三步說明還在不在，不另外記 */
+ const fi=$("intro")&&!$("intro").hidden&&G.first?shuffle(G.first.filter(i=>p.includes(i)))[0]:undefined;
+ if(fi!==undefined)q=[fi,...q.filter(i=>i!==fi)];
+ S={queue:q.slice(0,Math.min(5,q.length)),i:0,total:0,results:[],text:"",shown:null};
  render();
+}
+/* 261225 r8：第一次玩的三步說明。只問「有沒有按過知道了」，每種題型各記一次，不上傳。
+   教室模式不存本機，所以每次都會出現。朋友出的題（# 後面有東西）先不顯示。 */
+const K_INTRO=()=>"arena.intro."+KIND()+".v1";
+function paintIntro(){
+ const el=$("intro"); if(!el)return;
+ let seen=false; if(!CLASS)try{seen=localStorage.getItem(K_INTRO())==="1"}catch(e){}
+ el.hidden=seen; if(seen)return;
+ const st=G.steps||(KIND()==="choice"?["看題目，選一個答案。","說你有多確定。猜的就按「不太確定」。","看解答。很確定卻選錯的，最值得記住。"]
+  :["看上面的素材和筆記。","在下面寫一句，可以誇張。","按「送審」，看你用了哪些招數。"]);
+ el.innerHTML=`<b>第一次玩？三步就會</b><ol>${st.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><button type="button" class="ghost" id="introOk">知道了</button>`;
+ $("introOk").onclick=()=>{el.hidden=true;if(!CLASS)try{localStorage.setItem(K_INTRO(),"1")}catch(e){}};
 }
 /* 261225 r6（g3）：真實世界後揭面板。
    資料來源在 pack 的 real 欄位，按**跳躍類型**配量測、不是按題目配軼事
@@ -134,7 +155,12 @@ function render(){
     這不是裝飾 —— 第二軸是逐項比對這些欄位算出來的，玩家看不到就沒得查核。
     沒有 study 欄位的遊戲整區收起來，所以 g1、g2 的畫面一點都不動。 */
  /* 261225 r7：筆記。沒有 notes 的遊戲這一區不顯示 */
- const nt=$("qNotes");if(nt){nt.hidden=!q.notes;nt.innerHTML=q.notes?`<b>${esc(G.notesLabel||"採 訪 筆 記")}</b><ul>${q.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul><small>這些都是查證過的事實。要用哪幾條、要不要寫，你決定。</small>`:""}
+ /* 261225 r8（主持人定案）：素材不再用大字，看起來像現成的標題，會讓人照抄。
+    採訪筆記那幾款把素材放進筆記當第一條；筆記另有名字的（客服的「你做得到的事」）不是同一種東西，分開放。
+    qBrief 只是藏起來，內容照樣有，其他程式讀得到。 */
+ const inNotes=!!q.notes&&!G.notesLabel;
+ $("qBrief").hidden=inNotes; if($("briefLbl"))$("briefLbl").hidden=inNotes;
+ const nt=$("qNotes");if(nt){nt.classList.toggle("only",inNotes);nt.hidden=!q.notes;nt.innerHTML=q.notes?`<b>${esc(G.notesLabel||"採 訪 筆 記")}</b><ul>${(inNotes?[q.b,...q.notes]:q.notes).map(n=>`<li>${esc(n)}</li>`).join("")}</ul><small>這些都是查證過的事實。要用哪幾條、要不要寫，你決定。</small>`:""}
  paintStudy(q.study);
  /* 261225 r6（g4）：素材小工具。有些遊戲的素材不是一句話，是一個可以操作的東西
     （g4 的折線圖就是）。遊戲自己提供 G.material = {render(el,q), state()}；
@@ -156,8 +182,11 @@ function render(){
 const KIND=()=>G.kind||"write";
 const KX=()=>{const k=KIND(); if(k==="write")return null;
  const x=(window.KINDS||{})[k]; if(!x)throw new Error("題型 "+k+" 沒有對應的 kind-"+k+".js"); return x};
-function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=n+" 字";
- c.className="cnt num"+(G.id==="clickbait"&&n>42?" warn":"");$("btnGo").disabled=n<4}
+function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=G.maxLen?`${n} / ${G.maxLen} 字`:n+" 字";
+ c.className="cnt num"+(G.maxLen&&n>G.maxLen?" warn":"");$("btnGo").disabled=n<4;
+ if($("form4"))paintForm($("form4"),G.form&&S.queue.length?G.form($("input").value,G.topics[S.queue[S.i]]):null,n>0)}
+/* 標題的四個條件。還沒寫的時候全部是暗的，寫了才打勾，沒過的不用紅字，免得一開始就像在罵人 */
+function paintForm(el,f,on){el.hidden=!f;if(f)el.innerHTML=f.map(x=>`<span class="${on&&x[1]?"ok":""}">${on&&x[1]?"✓":"○"} ${esc(x[0])}</span>`).join("")}
 
 function paint(r,q,still){
  $("editCard").style.display="none";
@@ -172,11 +201,13 @@ function paint(r,q,still){
  const qk=r.appeal>=65&&r.truth>=65?"both":r.appeal>=65?"appeal":r.truth>=65?"truth":"none";
  /* 261225 r7：主持人實際玩，57／48 被判「白寫了」。四格是用 65 切的，中間那一大塊不該和零分講一樣的話。 */
  const near=qk==="none"&&Math.max(r.appeal,r.truth)>=45;
- const rk=near?["差一步",r.appeal>=r.truth?"有點意思了，再推一把":"內容站得住，再讓人想看一點"]:G.quads[qk];
+ const rk=r.rank?r.rank:near?["差一步",r.appeal>=r.truth?"有點意思了，再推一把":"內容站得住，再讓人想看一點"]:G.quads[qk];
  $("rankT").textContent=rk[0]; $("rankS").textContent=rk[1];
  $("rankT").style.color=qk==="both"?"var(--gold)":qk==="appeal"?"var(--hot)":qk==="truth"?"var(--cy)":near?"var(--ink)":"var(--dim)";
  $("gnote").textContent=r.gateNote||"";
- $("yours").textContent=r.text;
+ $("yours").textContent=r.text; $("yours").classList.remove("full");
+ if($("form4r"))paintForm($("form4r"),r.form||null,true);
+ if($("wink")){$("wink").hidden=!r.wink;$("wink").textContent=r.wink||""}
  $("bars").innerHTML=r.parts.map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]}"></div></div><span class="num">${d[1]}/${d[2]}</span></div>`).join("");
  requestAnimationFrame(()=>[...document.querySelectorAll("#bars .fill")].forEach((f,i)=>f.style.width=(r.parts[i][1]/r.parts[i][2]*100)+"%"));
  $("chips").innerHTML=(r.good.map(g=>`<span class="chip p">${esc(g)}</span>`).join("")+r.bad.map(b=>`<span class="chip n">${esc(b)}</span>`).join(""))||`<span class="chip">沒有偵測到任何技巧</span>`;
@@ -232,11 +263,17 @@ function paint(r,q,still){
   science:"🔴 研究沒說的話　🟡 技巧　🟢 你寫出來的研究事實。總分只算流量 —— 相符度不扣總分，因為在真實世界裡，寫得準也不會換到比較多點擊。"
  };
  $("xnote").textContent=XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。";
- $("judges").innerHTML='<div class="lbl">評 審 席</div>'+r.judges.map(j=>{
+ $("judges").innerHTML=r.judges.map(j=>{
   const sc=j[3], col=sc>=7?"var(--ok)":sc>=4?"var(--gold)":"var(--bad)";
   return `<div class="judge"><div class="ava">${j[0]}</div><div style="flex:1;min-width:0"><div class="jname">${esc(j[1])}<span class="jrole">${esc(j[2])}</span><span class="jscore" style="color:${col}">${sc}/10</span></div><div class="jsay">「${esc(pick(j[4][band(sc)]))}」</div></div></div>`;
  }).join("");
- $("tips").innerHTML=r.tips.slice(0,4).map(t=>`<div class="tip"><i>▸</i><span>${esc(t)}</span></div>`).join("");
+ /* 261225 r8：最重要的一條放第一個畫面，其餘收在「怎麼算的」裡 */
+ $("nextTip").textContent=r.tips[0]||"";
+ $("btnMissed").hidden=!can.length;
+ const bads=r.tricks.filter(k=>k.lv!=="good").map(k=>k.n);
+ $("xraySum").textContent=bads.length?bads.slice(0,2).join("、")+(bads.length>2?`，還有 ${bads.length-2} 招`:""):"沒找到操弄手法";
+ $("judgeSum").textContent=r.judges.map(j=>j[0]+" "+j[3]).join("　"); $("whyT").textContent=(r.appealName||"吸引力").replace(/\s+/g,"");
+ $("tips").innerHTML=r.tips.slice(1,4).map(t=>`<div class="tip"><i>▸</i><span>${esc(t)}</span></div>`).join("");
  /* 261224 r6：髒話警告。分數照算照顯示，只是這一則不會進資料庫、不會上排行榜。
     刻意不把命中的詞列出來 —— 那等於在畫面上把髒話再印一次。 */
  const pf=profane(r.text);
@@ -256,7 +293,19 @@ function paint(r,q,still){
  $("result").classList.add("on");
  if(window.DUEL)window.DUEL.offer(r,q);
  if(window.DAILY)window.DAILY.done(r);
- if(!still)$("result").scrollIntoView({behavior:"smooth",block:"start"});
+ if(!still){
+  document.querySelectorAll("#result details").forEach(d=>d.open=false);
+  $("shareMsg").textContent=""; $("result").scrollIntoView({behavior:"smooth",block:"start"});
+ }
+ paintShare(r);
+}
+/* 第一個畫面的分享鈕：今日一題分享成績，平常出題給朋友。兩支模組各自提供 share()，回傳要顯示的說明。 */
+function paintShare(r){
+ const b=$("btnShare"); if(!b)return;
+ const day=window.DAILY&&window.DAILY.on(), duel=!day&&window.DUEL&&S.shown&&window.DUEL.ok(S.shown);
+ b.hidden=!(day||duel); if(b.hidden)return;
+ b.textContent=day?"分享成績":"傳給朋友猜";
+ b.onclick=async()=>{$("shareMsg").innerHTML=await (day?window.DAILY.share(r):window.DUEL.share(r))||""};
 }
 /* 補回一項：整份重算，等第、招式、提示才會一起對上。第一軸不變，所以總分與排行榜都不動。 */
 function claimItem(n){
@@ -310,7 +359,7 @@ const blank=()=>({plays:0,sum:0,best:0,hist:Array(10).fill(0),bestText:"",bestQ:
 const setConn=(live,t)=>{$("dot").className="dot"+(live?" live":"");$("connTxt").textContent=t};
 const note=t=>{$("statsNote").textContent=t};
 function gstat(doc,gid){const g=doc&&doc.g&&doc.g[gid];if(!g)return blank();
- return {plays:+g.plays||0,sum:+g.sum||0,best:+g.best||0,
+ return {plays:+g.plays||0,sum:+g.sum||0,best:Math.min(100,+g.best||0),
   hist:Array.isArray(g.hist)&&g.hist.length===10?g.hist.map(n=>+n||0):Array(10).fill(0),
   bestText:typeof g.bestText==="string"?g.bestText:"",bestQ:typeof g.bestQ==="string"?g.bestQ:""}}
 const mydoc=()=>ALL.find(x=>x.id===ME)||null;
@@ -408,6 +457,10 @@ function applyItem(g,x){
  out[QUE_KEY]=done.concat(x.i).slice(-40);
  return out;
 }
+/* 261225 r8：管道只在「資料庫裡還沒有任何一款成績」的時候寫。
+   舊玩家點了帶 from 的連結，不可以變成是那個管道帶來的。__src 和 __q、__profile 一樣是保留鍵，不是遊戲。 */
+const SRC_KEY="__src";
+const withSource=(g,src)=>src&&!g[SRC_KEY]&&!Object.keys(g).some(k=>!k.startsWith("__"))?Object.assign({},g,{[SRC_KEY]:src}):g;
 /* 所有寫入都排隊，一次一筆。同時送兩筆的話，後到的舊資料會蓋掉先到的新資料。 */
 /* 讀到過自己的資料才准寫。upsert 是整筆覆蓋，沒讀到就寫等於用空資料蓋掉玩家的歷史紀錄
    （原本的寫法就有這個洞：連上了但第一次 pull 失敗，下一次送出就會清空）。 */
@@ -430,28 +483,52 @@ function flush(){return serial(async()=>{
  if(!DB||!ME||!loaded)return;
  const todo=loadPend(); if(!todo.length)return;
  const doc=mydoc(); let g=doc&&doc.g?doc.g:{};
+ g=withSource(g,!CLASS&&window.SRC?window.SRC.get():"");
  for(const x of todo)g=applyItem(g,x);
  g=withProfile(g); setMine(g); renderStats();
  try{
-  await upsertG(g);
+  await upsertG(g); lastSent=Date.now()+skew;
   const sent=new Set(todo.map(x=>x.i)); savePend(loadPend().filter(x=>!sent.has(x.i))); note("");
  }catch(e){note(`有 ${todo.length} 筆還沒傳上去，恢復連線後會自動補傳。`)}
 })}
 
 
+/* ===================== 全站統計由資料庫算 =====================
+   261225 r8。原本每次開頁都抓 1000 列、連作品一起抓，在瀏覽器裡加總：
+   超過 1000 人之後數字就停住不動，流量也大（量測見紀錄 repo 的 261225_r8_scale.md）。
+   主持人在 Supabase 跑過 261225_r8_stats.sql 之後，改叫 arena_stats(遊戲 id)，只拿加總結果。
+   還沒跑之前函式不存在，自動走原本的路，畫面完全一樣。
+   SRV.d 是加總，SRV.base 是拿到加總那一刻自己的資料：畫面上的數字＝加總＋自己後來新增的部分。
+   資料庫的加總會快取一分鐘，所以比我最後一次上傳還舊的加總不採用，不然剛玩的會消失一下。 */
+let SRV=null,srvOff=false,skew=0,lastSent=0;
+async function pullStats(){
+ if(srvOff||!SB.rpc)return null;
+ const {data,error}=await SB.rpc("arena_stats",{gid:G.id});
+ /* PGRST202 ＝ 沒有這個函式，這一頁之後不再試。其他錯誤可能是暫時的，這一次先走舊路 */
+ if(error){if(error.code==="PGRST202")srvOff=true;return null}
+ if(!data||typeof data!=="object"||data.v!==1){srvOff=true;return null}
+ skew=(+data.now||Date.now())-Date.now();
+ return SRV&&(+data.at<=lastSent||data.at===SRV.d.at)?SRV:{d:data,base:null};
+}
 async function pull(){
  if(!SB)return;
  try{
-   const {data,error}=await SB.from("players").select("uid,g").limit(1000);
-   if(error)throw error;
-   ALL=(data||[]).map(r=>({id:r.uid,g:r.g||{}}));
-   /* 一次只拉 1000 筆，自己可能不在裡面，那就單獨拉。拉不到要丟錯，不可以當成「沒有資料」。 */
-   if(ME&&!mydoc()){
+   const s=await pullStats(); let all=[];
+   if(!s){
+    const {data,error}=await SB.from("players").select("uid,g").limit(1000);
+    if(error)throw error;
+    all=(data||[]).map(r=>({id:r.uid,g:r.g||{}}));
+   }
+   /* 自己不在裡面就單獨拉。拉不到要丟錯，不可以當成「沒有資料」。
+      261225 r8：全部拿到才一起換掉 ALL。原本先換再拉自己，拉失敗時 ALL 裡沒有自己，
+      下一次送出就會用空資料蓋掉玩家的紀錄（超過 1000 人才會遇到）。 */
+   if(ME&&!all.some(x=>x.id===ME)){
     const own=await SB.from("players").select("uid,g").eq("uid",ME).limit(1);
     if(own.error)throw own.error;
-    if(own.data&&own.data[0])ALL.push({id:ME,g:own.data[0].g||{}});
+    const r=(own.data||[]).find(x=>x.uid===ME); if(r)all.push({id:ME,g:r.g||{}});
    }
-   loaded=true;
+   ALL=all; SRV=s; loaded=true;
+   if(SRV&&!SRV.base)SRV.base=mydoc()?mydoc().g:{};
    /* 還沒傳上去的先疊回自己那一筆，否則畫面上剛玩的分數會閃一下又消失 */
    const pend=ME?loadPend():[];
    if(pend.length){const d=mydoc(); setMine(pend.reduce(applyItem,d?d.g:{}))}
@@ -462,7 +539,10 @@ async function pull(){
 function renderStats(){
  if(KX())return KX().stats();
  const hist=Array(10).fill(0); let plays=0,sum=0,best=0,users=0;
- if(DB){for(const d of ALL){const g=gstat(d,G.id); if(!g.plays)continue;
+ if(DB&&SRV){const d=SRV.d,a=gstat(mydoc(),G.id),b=gstat({g:SRV.base||{}},G.id);
+   users=(+d.users||0)+(a.plays&&!b.plays?1:0);plays=(+d.plays||0)+a.plays-b.plays;sum=(+d.sum||0)+a.sum-b.sum;best=Math.max(+d.best||0,a.best);
+   for(let i=0;i<10;i++)hist[i]=(+(d.hist||[])[i]||0)+a.hist[i]-b.hist[i]}
+ else if(DB){for(const d of ALL){const g=gstat(d,G.id); if(!g.plays)continue;
    users++;plays+=g.plays;sum+=g.sum;best=Math.max(best,g.best);for(let i=0;i<10;i++)hist[i]+=g.hist[i]}}
  else{const b=load();users=b.length?1:0;plays=b.length;sum=b.reduce((a,x)=>a+x.s,0);
    best=b.reduce((a,x)=>Math.max(a,x.s),0);b.forEach(x=>hist[BK(x.s)]++)}
@@ -496,17 +576,20 @@ const BOARD_N=20;
 /* 檢舉功能 261224 r6 暫緩（使用者決定往後推，連同「檢舉之後怎麼處置」一起再想）。
    刻意不留半套：一顆接不到地方去的按鈕比沒有按鈕更糟。 */
 
+/* 資料庫給的前 20 名，換上自己最新的那一筆 */
+const mergeTop=a=>{const me=mydoc();return me?a.filter(x=>x.id!==ME).concat(me):a};
 async function board(){
  $("mBoard").classList.add("on");
  $("boardT").textContent=G.name+" 名人堂";
  if(KX()){$("boardS").textContent=DB?KX().boardSub:"只存在這台裝置的瀏覽器裡";
-  $("boardList").innerHTML=KX().board(!!DB);return}
+  $("boardList").innerHTML='<div class="empty">載入中…</div>'; $("boardList").innerHTML=await KX().board(!!DB);return}
  $("boardS").textContent=DB?`全站排行前 ${BOARD_N} 名，最高分作品會公開顯示`:"只存在這台裝置的瀏覽器裡";
  if(DB){
   /* 兩道過濾都要：
      1. 有髒話的作品文字不顯示（舊客戶端或舊資料可能已經寫進去了）
      2. 署名走 whoOf()，它也會過濾暱稱 */
-  const rows=ALL.map(d=>({id:d.id,who:whoOf(d),...gstat(d,G.id)}))
+  const src=SRV?mergeTop((SRV.d.top||[]).map(x=>({id:x.id,g:{[PROF_KEY]:{nick:x.nick,anon:x.anon},[G.id]:{plays:1,best:x.best,bestText:x.t,bestQ:x.q}}}))):ALL;
+  const rows=src.map(d=>({id:d.id,who:whoOf(d),...gstat(d,G.id)}))
    .filter(p=>p.best>0).sort((a,c)=>c.best-a.best).slice(0,BOARD_N);
   $("boardList").innerHTML=rows.length?rows.map((x,i)=>{
    const dirty=x.bestText&&profane(x.bestText).length>0;
@@ -530,6 +613,8 @@ $("btnNext").onclick=next;
 /* 輸入框那一組只有寫作題有。選擇題的按鈕由 kind-choice.js 自己綁。 */
 if($("input")){
  $("btnGo").onclick=submit; $("btnRetry").onclick=retry;
+ $("btnMissed").onclick=()=>{$("xray").open=true;$("tbars").scrollIntoView({behavior:"smooth",block:"start"})};
+ $("yours").onclick=()=>$("yours").classList.toggle("full");
  $("tbars").onclick=e=>{const b=e.target.closest("button[data-n]");if(b)claimItem(b.dataset.n)};
  $("input").addEventListener("input",()=>{S.text=$("input").value;count()});
  $("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter")submit()});

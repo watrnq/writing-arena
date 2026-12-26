@@ -5,5 +5,6 @@
 {{- $urls := slice }}{{ range $live }}{{ $urls = $urls | append .RelPermalink }}{{ end }}
 <div class="lede"><h1>今日一題</h1><p>正在帶你去今天的題目。沒有自動跳轉的話，從下面選一款開始。</p></div>
 <nav class="games">{{ range $live }}<a class="gcard" href="{{ .RelPermalink }}"><span class="gi">{{ .Params.icon }}</span><span style="flex:1;min-width:0"><span class="gt">{{ .Title }}</span><span class="gg">{{ .Params.tagline }}</span></span></a>{{ end }}</nav>
-<script>(function(){var u={{ $urls | jsonify | safeJS }};if(u.length)location.replace(u[Math.floor((Date.now()+288e5)/864e5)%u.length]+"?day=1")})();</script>
+<script>(function(){var u={{ $urls | jsonify | safeJS }};if(!u.length)return;var f="";try{f=new URLSearchParams(location.search).get("from")||""}catch(e){}
+location.replace(u[Math.floor((Date.now()+288e5)/864e5)%u.length]+"?day=1"+(/^[a-z]{2,8}$/.test(f)?"&from="+f:""))})();</script>
 {{ end }}

@@ -194,6 +194,9 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .prose{font-size:15px;color:#d9cdeb;line-height:1.85}
 .prose h2{font-size:17px;margin:26px 0 8px;color:var(--ink)}
 .prose a{color:#8b7bff}
+.prose table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.55;margin:14px 0}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid #ffffff1c}
+.prose th{color:var(--ink);font-weight:700}
 .prose code{font-family:var(--mono);font-size:13px;background:#ffffff0d;border-radius:4px;padding:1px 5px}
 .foot{color:#5c4c73;font-size:12px;text-align:center;margin:28px 0 12px}
 .foot a{color:#8b7bff}
@@ -318,3 +321,61 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .daycard{border-color:var(--gold)!important;margin-bottom:14px}
 .dcard{margin:0 0 14px;padding:14px 16px;border-radius:10px;background:rgba(0,0,0,.35);font:inherit;font-size:15px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 .classroom #dayShare,.dueling .daybox{display:none!important}
+
+/* 261225 r8：結果頁第一個畫面，其餘收合 */
+.first .yours{margin:16px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.first .yours.full{display:block}
+.first{padding:18px 20px 20px}
+.nextup{margin:14px 0 16px;font-size:15px;line-height:1.7;color:var(--ink)}
+.nextup b{display:block;font-size:13px;color:var(--gold)}
+.linkbtn{display:inline-block;background:none;border:0;padding:10px 0;min-height:40px;color:var(--cy);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn[hidden]{display:none}
+.nextup .linkbtn{display:block;padding-bottom:0}
+.nextup .linkbtn[hidden]{display:none}
+.first .next .go,#result .card .next .go{flex:1 0 100%}
+#result .card .next{margin-top:16px}
+#result .card .next .ghost{flex:1;color:var(--ink)}
+#result{scroll-margin-top:14px}
+.sharemsg{font-size:13px;line-height:1.7;color:var(--dim)}
+.sharemsg:not(:empty){margin-top:10px}
+.sharemsg textarea{min-height:64px;margin-top:8px;font-size:12px;word-break:break-all}
+.fold{padding:0}
+.fold>summary{display:flex;align-items:center;gap:10px;padding:16px 20px;min-height:56px;cursor:pointer;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary b{flex:0 0 auto;font-size:15px}
+.fold>summary>span{flex:1;min-width:0;font-size:13px;color:var(--dim);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold>summary::after{content:"";flex:0 0 8px;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg) translate(-2px,-2px)}
+.fold[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.fold>summary:focus-visible{outline:2px solid var(--cy);outline-offset:-2px;border-radius:18px}
+.fold>:not(summary){margin-left:20px;margin-right:20px}
+.fold[open]{padding-bottom:20px}
+.fold .bars{margin-top:8px}
+.fold .judge:first-child{border-top:0;padding-top:4px}
+.fold .par{margin-top:4px}
+.fold .par.alt{margin-top:10px}
+/* 第一次玩的三步說明 */
+.intro{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;margin:0 0 16px;padding:14px 16px;border:1px solid #22e0d655;border-radius:12px;font-size:14px;line-height:1.7}
+.intro[hidden],.dueling .intro{display:none}
+.intro b{color:var(--cy)}
+.intro ol{grid-column:1/-1;grid-row:2;margin:0;padding-left:20px}
+/* 說明還在的時候，目標那一框講的是同一件事 */
+.intro:not([hidden])~#qCard .goal{display:none}
+.intro .ghost{color:var(--ink);padding:10px 16px}
+/* 選擇題：答完只留你選的和正解 */
+.opts.done:not(.all) .opt.off{display:none}
+.opts{scroll-margin-top:14px}
+/* 詩詞原文與白話 */
+.poem h3{font-size:18px;margin-bottom:12px}
+.poem .po{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:18px;line-height:2;overflow-wrap:anywhere}
+.poem mark{background:none;color:var(--gold);font-weight:700}
+.poem .pp{margin-top:16px;font-size:15px;line-height:1.85;color:#d9cdeb}
+.poem .pp b{display:block;font-size:13px;color:var(--cy)}
+@media (max-width:420px){.card{padding:20px 18px}.fold{padding:0}.dn b{font-size:46px}.first{padding:16px 18px 18px}}
+.readmore{display:block;margin:14px 0}
+#duelCard~#qCard .brief{font-size:17px;font-weight:500;line-height:1.7;letter-spacing:0}
+.brief[hidden],.lbl[hidden]{display:none}
+.notes.only{margin-top:0;font-size:16px}
+.wink{margin-top:10px;font-size:14px;color:var(--gold)}
+.form4{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;font-size:13px;color:var(--dim)}
+.form4[hidden]{display:none}
+.form4 .ok{color:var(--ok)}

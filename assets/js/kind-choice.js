@@ -47,6 +47,10 @@ function tally(a){
 /* 單題首答分布，給解答畫面用，也是「難度」與「誘答項」兩個測項的來源 */
 function itemStat(q){
  const c=q.opts.map(()=>0); let n=0;
+ if(DB&&SRV){ /* 資料庫加總的格式：q[題目 id]["選項:確定"]＝人數。自己這題還沒答，不必扣 */
+  for(const [k,v] of Object.entries((SRV.d.q||{})[q.id]||{})){const i=+k.split(":")[0]; if(c[i]!=null&&Number.isInteger(i)){c[i]+=+v||0;n+=+v||0}}
+  return {n,c};
+ }
  if(DB)for(const d of ALL){const v=docA(d)[q.id]; if(v){c[v[0]]++;n++}}
  return {n,c};
 }
@@ -54,6 +58,10 @@ function itemStat(q){
 let pickAt=null, order=[];
 function paintOpts(q){
  const r=S.shown;
+ /* 261225 r8：答完只留「你選的」和「正解」，另外兩個收起來，解答才不會被推到畫面外 */
+ const rest=r?order.filter(i=>i!==q.ans&&i!==r.pick).length:0;
+ $("opts").classList.toggle("done",!!r); $("opts").classList.remove("all");
+ $("btnRest").hidden=!rest; $("btnRest").textContent=rest===3?"其他三個錯在哪裡":"另外兩個錯在哪裡";
  $("opts").innerHTML=order.map(i=>{
   const o=q.opts[i], cls=r?(i===q.ans?" right":i===r.pick?" wrong":" off"):i===pickAt?" on":"";
   const mark=r?(i===q.ans?"✓ 正解":i===r.pick?"✗ 你選的":""):"";
@@ -94,7 +102,27 @@ function paintResult(q){
  $("cStat").textContent=st&&st.n>=MIN_N?`全站第一次作答的 ${st.n} 人裡，${Math.round(st.c[q.ans]/st.n*100)}% 選對。`:"";
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
  if(window.DAILY)window.DAILY.done(r);
+ paintPoem(q); $("shareMsg").textContent=""; paintShare(r);
  box.classList.add("on");
+}
+/* 原文與白話。o 原文（換行分句，【】是這一題問的地方），p 白話，n 補充。 */
+function paintPoem(q){
+ const el=$("cPoem"),x=q.full; if(!el)return; el.hidden=!x; if(!x)return;
+ const mark=s=>esc(s).replace(/【([^】]*)】/g,"<mark>$1</mark>");
+ el.innerHTML=`<div class="lbl">讀 原 文</div><h3>${esc(x.t)}</h3><div class="po">${x.o.split("\n").map(l=>`<div>${mark(l)}</div>`).join("")}</div>`+
+  (x.p?`<div class="pp"><b>白話</b>${esc(x.p)}</div>`:"")+(x.n?`<div class="pp"><b>多知道一點</b>${esc(x.n)}</div>`:"");
+}
+/* 分享：今日一題分享成績；平常複製這一題的連結，用教室模式開，朋友看到的就是同一題 */
+function paintShare(r){
+ const b=$("btnShare"), day=window.DAILY&&window.DAILY.on(); if(!b)return;
+ b.textContent=day?"分享成績":"考考朋友";
+ b.onclick=async()=>{
+  if(day){$("shareMsg").textContent=await window.DAILY.share(r);return}
+  const q=G.topics[S.queue[S.i]], url=location.origin+location.pathname+"?q="+q.id+"&from=friend";
+  if(navigator.share){try{await navigator.share({title:"寫作擂台："+G.name,text:q.q,url});return}catch(e){if(e&&e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);$("shareMsg").textContent="這一題的連結已複製，裡面沒有答案。"}
+  catch(e){$("shareMsg").innerHTML=`請長按複製這個連結：<textarea readonly>${esc(url)}</textarea>`}
+ };
 }
 function answer(sure){
  if(pickAt==null||S.shown)return;
@@ -105,7 +133,8 @@ function answer(sure){
  S.shown=r; S.results.push(r); S.total+=r.right?1:0;
  $("totalPill").textContent="答對 "+S.results.filter(x=>x.right).length;
  record(q,r); paintOpts(q); paintAct(); paintResult(q); snap();
- $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+ /* 捲到選項，兩個選項加解答剛好一個畫面 */
+ $("opts").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function record(q,r){
  const v=[r.pick,r.sure?1:0], la=loadA();
@@ -133,19 +162,33 @@ function end(){
 }
 
 function stats(){
- const rows=DB?ALL.map(d=>tally(docA(d))).filter(t=>t.n):[tally(myA())].filter(t=>t.n);
+ let rows=DB?ALL.map(d=>tally(docA(d))).filter(t=>t.n):[tally(myA())].filter(t=>t.n), users=rows.length;
+ if(DB&&SRV){
+  const mine=myA(), base=answers(SRV.base&&SRV.base[G.id]&&SRV.base[G.id].a), t={n:0,right:0,fooled:0};
+  for(const q of G.topics){for(const [k,v] of Object.entries((SRV.d.q||{})[q.id]||{})){const [i,s]=k.split(":"), m=+v||0; if(!(+i<q.opts.length))continue;
+    t.n+=m; if(+i===q.ans)t.right+=m; else if(s==="1")t.fooled+=m}
+   if(mine[q.id]&&!base[q.id]){const r=G.score(q,mine[q.id][0],!!mine[q.id][1]);t.n++;t.right+=r.right?1:0;t.fooled+=r.quad==="fooled"?1:0}}
+  rows=[t]; users=(+SRV.d.users||0)+(Object.keys(mine).length&&!Object.keys(base).length?1:0);
+ }
  const sum=k=>rows.reduce((a,t)=>a+t[k],0), n=sum("n");
- $("sUsers").textContent=rows.length||"—"; $("sPlays").textContent=n||"—";
+ $("sUsers").textContent=users||"—"; $("sPlays").textContent=n||"—";
  $("sAvg").textContent=n?Math.round(sum("right")/n*100)+"%":"—";
  $("sBest").textContent=n?Math.round(sum("fooled")/n*100)+"%":"—";
  const me=tally(myA());
  $("pc").innerHTML=me.n?`你第一次作答的 <b>${me.n}</b> 題裡答對 <b>${me.right}</b> 題，把握度 <b>${me.cal}</b>。`+
   (me.fooled?`其中 <b>${me.fooled}</b> 題是很確定卻選錯。`:""):"答完第一題，這裡就會出現你的紀錄。";
 }
-function board(live){
+async function board(live){
  const row=(i,who,t)=>`<div class="lrow"><span class="pos">${i+1}</span><span class="txt">${esc(who)}<small>作答 ${t.n} 題 · 把握度 ${t.cal}</small></span><span class="sc" style="color:var(--ok)">${t.right}</span></div>`;
  if(!live){const t=tally(myA());return t.n?row(0,"你",t):`<div class="empty">還沒有紀錄，先答一題吧。</div>`}
- const rows=ALL.map(d=>({who:whoOf(d),t:tally(docA(d))})).filter(x=>x.t.n)
+ let src=ALL;
+ if(SRV){ /* 排名要知道正解，所以把答案表一起送過去算。只有打開名人堂時才叫 */
+  const key={}; G.topics.forEach(q=>key[q.id]=q.ans);
+  const {data,error}=await SB.rpc("arena_board_choice",{gid:G.id,answers:key});
+  if(error||!Array.isArray(data))return `<div class="empty">名人堂暫時讀不到，等一下再試。</div>`;
+  src=mergeTop(data.map(x=>({id:x.id,g:{[PROF_KEY]:{nick:x.nick,anon:x.anon},[G.id]:{a:x.a}}})));
+ }
+ const rows=src.map(d=>({who:whoOf(d),t:tally(docA(d))})).filter(x=>x.t.n)
   .sort((x,y)=>y.t.right-x.t.right||y.t.acc-x.t.acc||y.t.cal-x.t.cal).slice(0,BOARD_N);
  return rows.length?rows.map((x,i)=>row(i,x.who,x.t)).join(""):`<div class="empty">還沒有人留下紀錄。</div>`;
 }
@@ -158,6 +201,7 @@ $("opts").onclick=e=>{const b=e.target.closest(".opt");if(!b||S.shown)return;
  /* 不重畫整組按鈕：重畫會讓鍵盤焦點掉回頁首 */
  [...$("opts").children].forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
  paintAct()};
+$("btnRest").onclick=()=>{$("opts").classList.add("all");$("btnRest").hidden=true};
 $("btnSure").onclick=()=>answer(true); $("btnUnsure").onclick=()=>answer(false);
 
 (window.KINDS=window.KINDS||{}).choice={render,end,stats,board,

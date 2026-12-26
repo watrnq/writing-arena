@@ -22,7 +22,7 @@ function why(t){
  if(profane(t).length)return "裡面有不雅字詞";
  return "";
 }
-const link=(i,t)=>location.origin+location.pathname+(CLASS?"?class=1":"")+"#d="+enc([1,i,t]);
+const link=(i,t)=>location.origin+location.pathname+(CLASS?"?class=1":"?from=friend")+"#d="+enc([1,i,t]);
 /* 這款遊戲會出現的招：拿整個題庫的兩種範例算一遍，不用另外維護清單 */
 let POOL=null;
 function pool(){
@@ -70,14 +70,18 @@ function offer(r,q){
  el.innerHTML=`<div class="lbl">出 題 給 朋 友 猜</div><p>把這句傳給朋友，看他認不認得出你用了哪一招。</p>`+
   (no?`<p class="dnote">這句不能出題：${esc(no)}。</p>`:`<button type="button" class="ghost" id="dShare">傳給朋友</button><p class="dnote" id="dMsg">內容只放在連結裡，不會存進資料庫。拿到連結的人都看得到。</p>`);
  if(no)return;
- $("dShare").onclick=async()=>{
-  const url=link(i,r.text);
-  if(navigator.share){try{await navigator.share({title:"寫作擂台："+G.name,text:"猜猜我用了哪一招？",url});return}catch(e){if(e&&e.name==="AbortError")return}}
-  try{await navigator.clipboard.writeText(url);$("dMsg").textContent="連結已複製，貼給朋友就可以了。"}
-  catch(e){$("dMsg").innerHTML="請長按複製這個連結：<textarea readonly></textarea>";$("dMsg").querySelector("textarea").value=url}
- };
+ $("dShare").onclick=async()=>{$("dMsg").innerHTML=await share(r)};
 }
-window.DUEL={offer,why,link,build,open};
+const NOTE="內容只放在連結裡，不會存進資料庫。拿到連結的人都看得到。";
+const ok=r=>{const q=G.topics[S.queue[S.i]];return can(q)&&!why(r.text)};
+/* 回傳要顯示的說明（HTML，連結已跳脫） */
+async function share(r){
+ const url=link(S.queue[S.i],r.text);
+ if(navigator.share){try{await navigator.share({title:"寫作擂台："+G.name,text:"猜猜我用了哪一招？",url});return NOTE}catch(e){if(e&&e.name==="AbortError")return NOTE}}
+ try{await navigator.clipboard.writeText(url);return "連結已複製，貼給朋友就可以了。"+NOTE}
+ catch(e){return `請長按複製這個連結：<textarea readonly>${esc(url)}</textarea>`}
+}
+window.DUEL={offer,why,link,build,open,ok,share};
 window.addEventListener("hashchange",open);
 open();
 })();

@@ -4,7 +4,7 @@
 (window.GAMES=window.GAMES||[]).push(
 {id:"maple",kind:"choice",icon:"📰",name:"內文沒這樣說",tag:"標題多說了哪一句？",
  pack:"tw-gap",mLabel:"答案",noteFooled:"那個標題每個字看起來都對，差別藏在內文被刪掉的那句。",
- goal:"目標：先看內文，再看標題。找出標題多做了什麼，或是挑出內文撐得住的那一則。選完還要說你有多確定。",
+ goal:"目標：先看內文，再看標題。找出標題多說了什麼，或挑出和內文一樣的那一則。選完再說你有多確定。",
  aura:["rgba(34,224,214,.18)","rgba(255,197,77,.14)"],
  score:choiceScore,
  quads:{knew:["有把內文看完","選對了，而且你知道自己是對的。"],

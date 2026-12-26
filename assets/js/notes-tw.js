@@ -80,6 +80,8 @@ const N={
 ["你還沒去過新的店","舊店面有貼電話"],["影片是 7 月 9 日的，你沒試過","可以自己放一杯看看"],["是誰的還不知道","可以去學務處看"],["假日是不是一樣，你不確定","可以打客運公司問"],["每家分店是不是都這樣，你不清楚","可以問店裡"],
 ["你自己沒收到過，不確定","可以打 165 問"],["放到哪一天，你不知道","告示牌就在公園門口"],["會不會延後，他不清楚","景點的網站可以查"],["是哪 4 攤，你不知道","可以打商圈電話"]]};
 Object.entries(N).forEach(([k,a])=>{const P=(window.PACKS||{})[k]; if(!P||!P.topics)return;
- if(a.length!==P.topics.length)throw new Error(`${k} 的筆記 ${a.length} 條，題庫 ${P.topics.length} 題，對不上`);
- P.topics.forEach((q,i)=>{q.notes=a[i]})});
+ /* 261225 r8：後來加的題自己帶 notes，這裡只補沒帶的（都在前面） */
+ const T=P.topics.filter(q=>!q.notes);
+ if(a.length!==T.length)throw new Error(`${k} 的筆記 ${a.length} 條，題庫缺筆記的 ${T.length} 題，對不上`);
+ T.forEach((q,i)=>{q.notes=a[i]})});
 })();

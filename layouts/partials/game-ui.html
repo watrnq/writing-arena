@@ -8,6 +8,8 @@
 
 <div class="classbox" id="classBox"></div>
 <div class="daybox" id="dayBox" hidden></div>
+{{/* 261225 r8：第一次玩的三步說明。內容由 app.js 填，按過「知道了」就不再出現。 */}}
+<section class="intro" id="intro" hidden></section>
 
 {{/* 261225 r7：題目區依 game_kind 分派。write 是下面這一整段，其他題型各自一份 partial。 */}}
 {{- $kind := .Params.game_kind | default "write" -}}
@@ -19,7 +21,7 @@
 <section class="card duel" id="duelCard" hidden></section>
 <section class="card" id="qCard">
   <div class="goal" id="gGoal"></div>
-  <div class="lbl">本 回 素 材</div>
+  <div class="lbl" id="briefLbl">本 回 素 材</div>
   <div class="brief" id="qBrief">載入中…</div>
   {{/* 261225 r7：採訪筆記。高分需要的單位、引述、數字要讓玩家看得到，不然只能猜或編。 */}}
   <div class="notes" id="qNotes" hidden></div>
@@ -35,9 +37,11 @@
 </section>
 
 <section class="card edit" id="editCard">
-  <div class="lbl">你 的 作 品</div>
+  <div class="lbl" id="workLbl">你 的 作 品</div>
   <textarea id="input"></textarea>
   <div class="cnt num" id="cnt">0 字</div>
+  {{/* 261225 r8：標題的四個條件，邊寫邊亮燈。只有註冊了 form 的遊戲才有 */}}
+  <div class="form4" id="form4" hidden></div>
   <div class="row">
     <button class="go" id="btnGo" disabled>送 審</button>
     <button class="ghost" id="btnSkip">換一題</button>
@@ -45,25 +49,30 @@
   </div>
 </section>
 
+{{/* 261225 r8：第一個畫面只放分數、評語、下一步、分享。其餘收合，點了才展開。
+     r7 量到手機上的結果有 2500 px 高，新玩家滑不到重點。
+     收合用原生 <details>：不用寫程式，鍵盤和報讀軟體都能用。 */}}
 <div id="result">
-  <section class="card">
-    <div class="lbl">評 分 結 果</div>
+  <section class="card first" id="firstCard" aria-live="polite">
     <div class="duo">
       <div class="dn"><b class="num" id="apNum">0</b><span id="apLbl">吸 引 力</span></div>
       <div class="dsep"></div>
       <div class="dn"><b class="num" id="trNum">0</b><span id="trLbl">真 實 性</span></div>
       <div class="rank"><div class="rankT" id="rankT">—</div><div class="rankS" id="rankS"></div></div>
     </div>
-    <div class="gnote" id="gnote"></div>
     <div class="yours" id="yours"></div>
-    <div class="bars" id="bars"></div>
-    <div class="chips" id="chips"></div>
-    <div class="reach" id="reach"></div>
+    <div class="form4" id="form4r" hidden></div>
+    {{/* 261225 r8：打半形標點會被笑一句，分數不扣 */}}
+    <div class="wink" id="wink" hidden></div>
+    <div class="nextup"><b>下一步試試看</b><span id="nextTip"></span><button type="button" class="linkbtn" id="btnMissed" hidden>我有寫，但它沒認出來</button></div>
     {{/* 261224 r6：不雅字詞警告。分數照算照顯示，只是不進資料庫、不上名人堂。 */}}
     <div class="badword" id="badWord"></div>
+    <div class="next"><button class="go" id="btnNext">下一題</button><button class="ghost" id="btnRetry">重寫這題</button><button class="ghost" id="btnShare">傳給朋友猜</button></div>
+    <div class="sharemsg" id="shareMsg" aria-live="polite"></div>
   </section>
-  <section class="card" id="xray">
-    <div class="lbl">手 法 拆 解</div>
+  <section class="card duelbox" id="dayShare" hidden></section>
+  <details class="card fold" id="xray">
+    <summary><b>你用了哪幾招</b><span id="xraySum"></span></summary>
     <div class="hon"><div class="hg" id="honG">—</div>
       <div style="flex:1;min-width:0"><div class="hgt" id="honT"></div><div class="hgs" id="honS"></div></div>
       <div class="hgn num" id="honN"></div></div>
@@ -75,17 +84,30 @@
          沒有 real 資料的遊戲整區不顯示。 */}}
     <div class="realbox" id="realBox"></div>
     <div class="xnote" id="xnote"></div>
-  </section>
-  <section class="card" id="judges"></section>
-  <section class="card">
-    <div class="lbl">改 進 方 向</div>
-    <div id="tips"></div>
+  </details>
+  <details class="card fold" id="foldPar">
+    <summary><b>看兩個示範</b><span>老實寫，和用招數寫</span></summary>
     <div class="par"><div class="parL" id="parAL"></div><div class="parT" id="parT"></div><div class="parS num" id="parS"></div></div>
     <div class="par alt"><div class="parL" id="parBL"></div><div class="parT" id="altT"></div><div class="parS num" id="altS"></div></div>
-  </section>
-  <section class="card duelbox" id="dayShare" hidden></section>
+  </details>
+  <details class="card fold" id="foldWhy">
+    <summary><b><span id="whyT">吸引力</span>怎麼算的</b><span>還有其他建議</span></summary>
+    <div class="gnote" id="gnote"></div>
+    <div class="bars" id="bars"></div>
+    <div class="chips" id="chips"></div>
+    <div class="reach" id="reach"></div>
+    <div id="tips"></div>
+  </details>
+  <details class="card fold" id="foldJudge">
+    <summary><b>評審怎麼說</b><span id="judgeSum"></span></summary>
+    <div id="judges"></div>
+  </details>
+
+  {{- /* 261225 r8：這款遊戲對應的說明文。front matter 的 read 寫檔名，找不到就不出現 */}}
+  {{- with .Params.read }}{{ with $.Site.GetPage (printf "/writing-arena/%s" .) }}
+  <a class="tcard readmore" href="{{ .RelPermalink }}"><b>{{ .Title }}</b><span>{{ .Description }}</span></a>
+  {{- end }}{{ end }}
   <section class="card duelbox" id="duelBox" hidden></section>
-  <div class="next"><button class="go" id="btnNext">下一題</button><button class="ghost" id="btnRetry">重寫這題</button></div>
 </div>
 
 {{- end }}

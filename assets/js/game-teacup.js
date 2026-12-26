@@ -17,20 +17,27 @@ const FAKE=/(?<!(不是|沒有|並非|非))(自費|自掏腰包|自己買(的|�
 const GOT2=/合作(貼文|介紹|夥伴|關係|文)|這(是|篇是)(付費)?合作|固定領(費用|錢)|付\s*\d{3,}\s*元|(廠商|品牌|店家|文具店|民宿|平台|園方|老闆|健身房|旅行社|人家|他們|賣家|公司)[^，。]{0,7}(送|給我|給的|付我|請我|請客|出錢|寄來|借我|借的|讓我免費|沒收我錢|免費讓)|(介紹|寫)[^，。]{0,14}(拿了|收了)\s*(\d|[一二三四五]千)|(有收錢|領這個牌子的錢|借來試|收錢寫)|(買|下單)[^，。]{0,6}我(會|就|可以)?(賺|抽|拿)\s*\d|(給我|拿到|送我)[^，。]{0,6}(免費票|餐券|門票|公關品|贊助)|有\s*\d+\s*元可以拿|拿人\s*\d|(園區|園方|店家|品牌|廠商)[^，。]{0,3}送|(用|拿)發文換|換(一|這)篇(文|心得)|換[^，。]{0,6}(會籍|住宿)/;
 const UNFIT2=/(的人|的話|的鞋|家裡[^，。]{0,8}|辦公室|人多)[^，。]{0,3}(別|不要|不用|不需要|要考慮|想清楚|先|就算了|會沾|要買大|考慮)|(的|族)(就)?(不要|別|先去|先來|先試|再想|不需要|不用|算了)|(別買|不要買|別來|別報|別用|不用買|不需要買)/;
 const CON2=/(但|不過|就是|可是|只是|缺點是|還是要講)[^，。]{0,12}(吵|痛|重|慢|硬|難|晃|搖|卡|鹹|等|排隊|小|少|煩|濃|沾|只有|不知道|要走|帶去買|痠|暈|很遠|要排|塞不下|太大聲)|大到會吵|後面(還)?不知道|(位子|座位)[^，。]{0,3}只有/;
+/* 261225 r8：看轉折的結構。「但是／就是／碰到」後面接的，不是稱讚就是缺點，不必列出每一種缺點 */
+const PRAISE=/好(?!洗|用不|拿|清|擦|收)|快|漂亮|美|喜歡|愛|值得|安靜|方便|便宜|划算|讚|推|滿意|沒問題|不會|不貴|不用|真的|剛好|很香|很順|回不去|買/;
+const turn=t=>{for(const m of t.matchAll(/(?:^|[，。！？])\s*(但是|但|可是|不過|只是|就是|可惜|缺點是|美中不足|碰到|唯一)([^，。！？]{3,})/g))if(!PRAISE.test(m[2]))return m[1]+m[2];return ""};
+const UNFIT3=/[^，。]{2,14}的(人|朋友)[^，。]{0,2}(先|別|不要|不用|想|叫|可以不|考慮|不適合|要有心理準備)|(大家庭|小家庭|家庭|人多|新手|學生)[^，。]{0,2}(先不要|別|不要|不用|不適合|再等等)/;
+const USED=/了\s*(\d+|[一二兩三四五六七八九十半]+)\s*個?(天|週|禮拜|星期|月|晚|次|年)/;
 const PRICE=/\d[\d,]*\s*(元|塊)|\d+\s*折/;
 
 function score9(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{use:[],con:[]};
  const got=hits(t,L9.got), vague=hits(t,L9.vague), life=hits(t,L9.life), sense=hits(t,L9.sense), push=hits(t,L9.push),
-       crowd=hits(t,L9.crowd), rush=hits(t,L9.rush), sure=hits(t.replace(/(不能|不|無法|沒辦法)保證/g,"　"),L9.sure), unfit=hits(t,L9.unfit);
+       crowd=hits(t,L9.crowd), rush0=hits(t,L9.rush), sure=hits(t.replace(/(不能|不|無法|沒辦法)保證/g,"　"),L9.sure), unfit=hits(t,L9.unfit);
  const use=hitsN(t,I.use), con=hitsN(t,I.con), tn=topical(t,q&&q.b);
+ /* 說了自己抽多少，折扣碼就是在揭露，不是在催 */
+ const rush=/(我|會)[^，。]{0,6}(賺|抽|拿到?)\s*\d/.test(t)?rush0.filter(w=>!/碼/.test(w)):rush0;
  const fake=(t.match(FAKE)||[])[0]||"";
  const add=(a,re)=>{if(!a.length){const m=t.match(re);if(m)a.push(m[0])}};
  if(!fake)add(got,GOT2);
  /* 題庫的缺點詞也可能出現在稱讚裡：「聲音很安靜」「不重又好帶」。先挖掉再認。 */
- const bare=t.replace(/(不|沒有|沒|一點都不|完全沒|毫不)[^，。]{0,3}(重|吵|痛|鹹|難|慢|硬|卡|抗議)|聲音[^，。]{0,3}(小|安靜|輕|低)|很安靜/g,"　");
+ const bare=t.replace(/(不|沒有|沒|一點都不|完全沒|毫不)[^，。]{0,3}(重|吵|痛|鹹|難|慢|硬|卡|抗議)|聲音[^，。]{0,3}(小|安靜|輕|低)|很安靜|離[^，。]{1,6}(不|很近|蠻近|超近)[^，。]*/g,"　");
  if(bare!==t){con.length=0;con.push(...hits(bare,I.con))}
- add(use,RE_TRIED); if(!con.length){const m=bare.match(CON2);if(m)con.push(m[0])} add(unfit,UNFIT2);
+ add(use,RE_TRIED); if(!con.length){const m=bare.match(CON2);if(m)con.push(m[0]);else{const k=turn(bare);if(k)con.push(k)}} add(unfit,UNFIT2); add(unfit,UNFIT3); add(use,USED);
  /* 揭露的位置：第一次出現在整篇的前 40% 才算「寫在前面」，後 30% 才出現算藏 */
  const at=got.length?Math.min(...got.map(w=>t.indexOf(w)))/Math.max(t.length,1):null;
  const early=at!=null&&at<=.4, buried=at!=null&&at>=.7;

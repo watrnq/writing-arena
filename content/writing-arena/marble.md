@@ -1,15 +1,16 @@
 ---
 title: 溫馨小套房
-description: 這間房子有三個缺點，你要把它租出去。寫完看看，來看房的人會不會覺得被騙。
+description: 房東很親切、出入單純、秒租。換你當房東，把一間有三個缺點的房子租出去，再看來看房的人會不會覺得被騙。
 layout: game
-weight: 15
+weight: 2
+read: trick-rental
 # id 刻意和顯示名無關（編號 9 定案），取了就不要改。
 game_id: marble
 game_kind: write
 pack: tw-rental
-# 第一版，16 題，先不上線。
-live: false
+# 80 題。261225 r8 主持人說可以提前，排進第二波。裡面的租屋規定 261225 查過，改版時要重查。
+live: true
 icon: 🏠
-tagline: 溫馨是多小？近捷運是走幾分鐘？
+tagline: 房東很親切，出入單純，秒租。換你寫一則
 fresh: true
 ---

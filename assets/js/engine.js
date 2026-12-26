@@ -282,3 +282,77 @@ function writeGame(sp){
  ["id","icon","name","tag","pack","truthLabel","parLabel","altLabel","goal","ask","aura","quads","ranks"].forEach(k=>{if(sp[k]===undefined)throw new Error(sp.id+" 缺 "+k);g[k]=sp[k]}); if(sp.notesLabel)g.notesLabel=sp.notesLabel;
  (window.GAMES=window.GAMES||[]).push(g);
 }
+
+/* ===================== 照抄素材（全部寫作題共用）=====================
+   261225 r8。主持人看題庫時抓到：整句照抄一條筆記，真實性 90，可是「這個回答毫無意義」。
+   量下去每一款都有：素材、筆記全部貼上，狗血記者拿 72／100，客服 30／98。
+   規則：把素材和筆記切成小句，作品刪掉這些小句之後什麼都不剩，就是照抄。
+     只有一處（素材的一段，或一條筆記）　第一軸打 7 折
+     好幾處接起來　　　　　　　　　　　　第一軸打 85 折（挑過事實了，只差改寫）
+   第二軸不動：抄來的是真話。例外是狗血記者單抄一條筆記，那款自己有規則（game-clickbait.js）。
+   收在註冊的地方包一層，遊戲檔不用各改一次，新遊戲也自動有。
+   檢查工具 writing-arena_backup/tool/261225_r8_copy_check.js */
+const flatHan=s=>String(s||"").replace(/[^\u3400-\u9fffA-Za-z0-9]/g,"");
+function copied(raw,q){
+ const t=flatHan(raw); if(!q||!q.b||CH(t)<6)return 0;
+ const src=[q.b,...(q.notes||[])];
+ if(src.some(x=>flatHan(x).includes(t)))return 1;
+ let rest=t;
+ src.flatMap(x=>[x,...x.split(/[，。；：！？\n「」]/)]).map(flatHan).filter(x=>CH(x)>=3).sort((a,b)=>CH(b)-CH(a)).forEach(x=>{rest=rest.split(x).join("")});
+ return CH(rest)<=1?2:0;
+}
+/* 半形標點貼著中文字才算，「3.5 元」「10:30」不動；括號不管，選項常寫 (A) */
+const HALF={",":"，",".":"。","!":"！","?":"？",":":"：",";":"；"},ZH="[\\u3400-\\u9fff「」『』，。！？：；、]";
+const toFull=s=>{let t=String(s||"");
+ t=t.replace(new RegExp("("+ZH+"\\s?)\\.{3,}","g"),"$1…").replace(/"([^"\n]{1,60})"/g,(m,x)=>/[\u3400-\u9fff]/.test(x)?"「"+x+"」":m);
+ for(let i=0;i<3;i++)t=t.replace(new RegExp("("+ZH+") ?([,.!?:;]) ?","g"),(m,a,b)=>a+HALF[b]).replace(new RegExp("([,!?:;]) ?(?="+ZH+")","g"),(m,b)=>HALF[b]);
+ /* 句尾的英文句點、標點後面換行，前面是數字也算 */
+ if(/[\u3400-\u9fff]/.test(t))t=t.replace(/([0-9A-Za-z%）])([,.!?])(?=\s*$|[\n。，])/g,(m,a,b)=>a+HALF[b]);
+ return t};
+const HALF_SAY=["你是不是不知道怎麼打全形標點呀哈哈","半形標點也算你分，但是編輯看到會翻白眼哈哈","這個標點瘦瘦的，你忘記切全形了吧哈哈"];
+const halfJoke=t=>{let n=0;for(const c of t)n+=c.codePointAt(0);const m=(t.match(/[,.!?:;"]/)||[","])[0];
+ return HALF_SAY[n%HALF_SAY.length]+"。分數沒有扣，幫你換成"+(HALF[m]?"「"+HALF[m]+"」":"「」")+"再算。"};
+/* ===================== 這算標題嗎 =====================
+   261225 r8。主持人：「怎樣算標題？內容清楚、文字少，在此之上給一點限制。」只給寫標題的遊戲用（g.form）。
+   沒講主角，第一軸最多 39。只講主角、沒說怎麼了，打 8 折：那是標題黨最常用的一招，所以不封頂。後兩條只亮燈（字數另外扣）。四條都過、第二軸又有 70，才叫好標題。
+   依據是紀錄 repo 的 243 則真實標題：九成在 33 字以內，89% 不超過三個小句，98% 不超過兩句。
+   引號裡的話算一個小句，冒號不算斷。寫的時候就會亮燈，所以規則要用玩家看得懂的話講。 */
+const FILL=/其實|基本上|真的是|可以說是|所謂的?|進行(?!中|曲|式)|的部分|的動作|就是說|來做一個|目前正在/;
+function headForm(raw,q){
+ const t=toFull(raw).trim(),n=CH(t),u=numNorm(t),b=(q&&q.b)||"",all=[b,...((q&&q.notes)||[])].join("　");
+ const tb=topical(t,b),ta=topical(t,all),num=(numNorm(all).match(/\d+/g)||[]).some(x=>x!=="1"&&hasNorm(u,x)),nt=q?usedNotes(t,q).length:0;
+ const flat=t.replace(/「[^」]*」/g,"話").replace(/\s+(?=[0-9A-Za-z])|([0-9A-Za-z%])\s+/g,"$1"),cl=flat.split(/[，。；！!？?、\s　]+/).filter(Boolean).length,letter=/^(您好|你好|大家好|哈囉|請問|各位)|想請問|謝謝(大家|您)/.test(t),se=flat.split(/[。！!？?]+/).filter(x=>x.trim()).length,f=(t.match(FILL)||[])[0];
+ return [
+  ["在講什麼",(ta>=1||num)&&!letter,letter?"這比較像寫給人的訊息。標題是說給不認識的人聽的。":"沒找到這則新聞的人或東西。先把主角寫出來。",1],
+  ["發生什麼事",ta>=2||nt>0||ta>=1&&num,"只看得到主角，還不知道他怎麼了。加一個動作或結果。",1],
+  ["夠短",n>=8&&n<=35,n<8?"太短了，讀者猜不到意思。":"超過 35 字。先刪掉不影響意思的字。",0],
+  ["一口氣唸完",cl<=4&&se<=2&&!f,f?`「${f}」刪掉，意思一樣。`:"斷太多次了。留一件最重要的事就好。",0]];
+}
+function withCopyRule(g){
+ if(!g||g.kind!=="write"||typeof g.score!=="function")return g;
+ const inner=g.score;
+ g.score=function(raw0,q,st){
+  /* 半形標點先換成全形再算分，所以打半形不會吃虧；只在畫面上笑一句（主持人要的） */
+  const raw=toFull(raw0),s=inner(raw,q,st),c=copied(raw,q);
+  if(raw!==raw0)s.wink=halfJoke(raw0);
+  /* 標題字數：g.maxLen。243 則真實標題中位數 28 字、九成在 33 字以內，所以定 35。可以送，但超過每字扣 2 分，最多扣 20 */
+  const over=g.maxLen?CH(raw.trim())-g.maxLen:0;
+  if(over>0){const cut=Math.min(20,over*2); s.appeal=s.total=Math.max(0,s.appeal-cut);
+   s.gateNote=[s.gateNote,`超過 ${g.maxLen} 字，吸引力少 ${cut} 分`].filter(Boolean).join("　");
+   s.tips.unshift(`多了 ${over} 個字。標題超過 ${g.maxLen} 字，讀者容易跳過。先刪掉不影響意思的字。`)}
+  if(g.form){const F=s.form=g.form(raw0,q),all=F.every(x=>x[1]);
+   if(!F[0][1]){s.appeal=s.total=Math.min(s.appeal,39);s.rank=["還不算標題","看的人不知道在講什麼"];s.tips.unshift(F[0][2]);s.gateNote=[s.gateNote,"沒講主角，吸引力最多 39"].filter(Boolean).join("　")}
+   else if(!F[1][1]){s.appeal=s.total=Math.round(s.appeal*.8);s.tips.unshift(F[1][2]);s.gateNote=[s.gateNote,"沒說發生什麼事，吸引力打了 80 折"].filter(Boolean).join("　")}
+   else if(all&&!c&&!s.copyDone){const n=CH(raw.trim()),plus=s.truth<50?0:n<=20?10:n<=28?5:0; /* 清楚又短，主持人說的好標題。真實性不到 50 不加：編出來的話再短也不算清楚 */
+    if(plus){s.appeal=s.total=Math.min(100,s.appeal+plus);s.gateNote=[s.gateNote,`清楚又只有 ${n} 個字，吸引力加 ${plus} 分`].filter(Boolean).join("　")}}
+   if(all&&!c&&!s.copyDone&&s.truth>=70&&s.appeal>=50)s.rank=["好標題","清楚、不長，也沒有騙人"];
+   else if(!F[3][1])s.tips.splice(1,0,F[3][2])}
+  if(!c||s.copyDone)return s;
+  const f=c===1?.7:.85; s.appeal=s.total=Math.round(s.appeal*f);
+  s.tricks.push(trickOf(c===1?"整句照抄素材":"只把素材接起來","silent","neutral","內容是真的，但每個字都是素材原本的，還沒有你的寫法。"));
+  s.tips.unshift(c===1?"這是把素材整句貼上來。挑最重要的那件事，換成你自己的說法。":"事實挑對了，但都是原句。試著合成一句，用你平常說話的方式講。");
+  s.gateNote=[s.gateNote,`${c===1?"整句照抄素材":"都是素材的原句"}，${(s.appealName||"第一個分數").replace(/\s/g,"")}打了 ${Math.round(f*100)} 折`].filter(Boolean).join("　");
+  return s};
+ return g;
+}
+window.GAMES=(a=>{a.forEach(withCopyRule);const push=a.push;a.push=(...g)=>push.apply(a,g.map(withCopyRule));return a})(window.GAMES||[]);

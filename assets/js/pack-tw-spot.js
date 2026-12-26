@@ -56,5 +56,5 @@ C("c08","科技",3,"一款筆記 App 更新後，部分使用者的字體變小�
 /* WEEKLY-INSERT-pebble */
 ];
 window.PACKS=window.PACKS||{};
-window.PACKS["tw-spot"]={topics:T};
+window.PACKS["tw-spot"]={topics:T,names:N};
 })();

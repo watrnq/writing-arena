@@ -14,7 +14,7 @@ function paint(){
  el.innerHTML=`<b>今日一題　${date()}</b>　今天大家都是這一題。${live&&x.n>1?`你已經連續玩了 ${x.n} 天。`:""}`;
 }
 function text(r,n){
- const head=`寫作擂台・今日一題 ${date()}\n${G.icon} ${G.name}`, tail=(n>1?`\n連續 ${n} 天`:"")+"\n"+location.origin+"/writing-arena/today/";
+ const head=`寫作擂台・今日一題 ${date()}\n${G.icon} ${G.name}`, tail=(n>1?`\n連續 ${n} 天`:"")+"\n"+location.origin+"/writing-arena/today/?from=daily";
  if(G.kind==="choice")return head+"\n"+(r.right?"✅ 答對":"❌ 答錯")+(r.sure?"，而且我很確定":"，我不太確定")+tail;
  return `${head}\n${bar(r.appeal)} ${nm(r.appealName)||"吸引力"} ${r.appeal}\n${bar(r.truth)} ${nm(r.honName||G.truthLabel)||"真實性"} ${r.truth}${tail}`;
 }
@@ -24,11 +24,14 @@ function done(r){
  if(x.d!==t){x.n=x.d===t-1?(x.n|0)+1:1;x.d=t;x.best=Math.max(x.best|0,x.n);try{localStorage.setItem(KEY,JSON.stringify(x))}catch(e){}}
  const s=text(r,x.n);
  el.innerHTML=`<div class="lbl">今 日 成 績</div><pre class="dcard">${esc(s)}</pre><button type="button" class="go" id="dayGo">分享成績</button><p class="dnote" id="dayMsg">裡面沒有你寫的內容，也沒有答案。明天會換一題。</p>`;
- $("dayGo").onclick=async()=>{
-  if(navigator.share){try{await navigator.share({text:s});return}catch(e){if(e&&e.name==="AbortError")return}}
-  try{await navigator.clipboard.writeText(s);$("dayMsg").textContent="已複製，貼到任何地方都可以。"}catch(e){$("dayMsg").textContent="請長按上面的文字複製。"}
- };
+ $("dayGo").onclick=async()=>{$("dayMsg").textContent=await share(r)};
 }
-window.DAILY={paint,done,text};
+/* 回傳要顯示的說明；取消分享就回原本那句 */
+async function share(r){
+ const s=text(r,load().n|0), base="裡面沒有你寫的內容，也沒有答案。明天會換一題。";
+ if(navigator.share){try{await navigator.share({text:s});return base}catch(e){if(e&&e.name==="AbortError")return base}}
+ try{await navigator.clipboard.writeText(s);return "已複製，貼到任何地方都可以。"}catch(e){return "請長按下面的文字複製。"}
+}
+window.DAILY={paint,done,text,on,share};
 paint();
 })();
