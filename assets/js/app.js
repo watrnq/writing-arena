@@ -191,7 +191,7 @@ function render(){
 const KIND=()=>G.kind||"write";
 const KX=()=>{const k=KIND(); if(k==="write")return null;
  const x=(window.KINDS||{})[k]; if(!x)throw new Error("題型 "+k+" 沒有對應的 kind-"+k+".js"); return x};
-function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=G.maxLen?`${n} / ${G.maxLen} 字`:n+" 字";
+function count(){const n=capLen(G,$("input").value);const c=$("cnt");c.textContent=G.maxLen?`${n} / ${G.maxLen} 字`:n+" 字";
  c.className="cnt num"+(G.maxLen&&n>G.maxLen?" warn":"");$("btnGo").disabled=n<4;
  if($("form4"))paintForm($("form4"),G.form&&S.queue.length?G.form($("input").value,G.topics[S.queue[S.i]]):null,n>0)}
 /* 標題的四個條件。還沒寫的時候全部是暗的，寫了才打勾，沒過的不用紅字，免得一開始就像在罵人 */

@@ -309,6 +309,18 @@ const toFull=s=>{let t=String(s||"");
  /* 句尾的英文句點、標點後面換行，前面是數字也算 */
  if(/[\u3400-\u9fff]/.test(t))t=t.replace(/([0-9A-Za-z%）])([,.!?])(?=\s*$|[\n。，])/g,(m,a,b)=>a+HALF[b]);
  return t};
+/* 261226 r9b（1-N02、1-N03）：算分之前把打字習慣換回一般寫法。只用來算分，畫面上還是玩家原本打的字。
+     空格　手機打字常用空格代替逗號，中文和中文之間的空格當成逗號。中文和數字之間的不動（「6 元」）
+     錯字　只收「錯的寫法本身不是詞」的，會撞到別的詞的加前後條件（得知＋到場、睡覺＋的）。要加詞先想它前後能接什麼
+     注音　單獨一個、旁邊是中文字才換。一整串注音是亂打，不換
+   哪些錯字最常見還沒有研究佐證〔暫：Q332〕。量法 writing-arena_backup/tool/261226_r9_variants.js --measure */
+const TYPO=[[/(?<![得通告預獲])知到(?![場達貨期])/g,"知道"],[/因該/g,"應該"],[/以經(?![濟營過])/g,"已經"],[/現再/g,"現在"],[/所已(?!經)/g,"所以"],[/既使/g,"即使"],[/跟本/g,"根本"],[/處裡(?!面)/g,"處理"],
+ [/(?<![不一])再家(?![庭長])/g,"在家"],[/(?<![睡感錯視聽味嗅觸幻知察直])覺的/g,"覺得"],[/按排/g,"安排"],[/[報抱][歉欠]/g,"抱歉"],[/陪償/g,"賠償"],[/登計/g,"登記"],[/甚麼/g,"什麼"]];
+const ZHU={"ㄉ":"的","ㄌ":"了","ㄍ":"個","ㄇ":"嗎","ㄛ":"喔","ㄚ":"啊"},ZY="[\\u3105-\\u312f]",HAN="[\\u3400-\\u9fff]";
+const ZHU1=new RegExp("(?<!"+ZY+")([ㄅㄉㄌㄍㄇㄛㄚ])(?!"+ZY+")","g"),GAP=new RegExp("("+HAN+"|[」』])[ \\u3000]+(?="+HAN+"|[「『])","g");
+const tidy=s=>{let t=toFull(s).replace(GAP,(m,c)=>c+(/[嗎呢]/.test(c)?"？":"，")); /* 「有用到嗎 還是…」少的是問號 */
+ for(const [a,b] of TYPO)t=t.replace(a,b);
+ return t.replace(ZHU1,(m,c,i,all)=>{const p=/[\u3400-\u9fff]/.test(all[i-1]||""),n=/[\u3400-\u9fff]/.test(all[i+1]||"");return !p&&!n&&!/\d/.test((all[i-2]||"")+(all[i-1]||""))?m:c==="ㄅ"?(n?"不":"吧"):ZHU[c]})};
 const HALF_SAY=["你是不是不知道怎麼打全形標點呀哈哈","半形標點也算你分，但是編輯看到會翻白眼哈哈","這個標點瘦瘦的，你忘記切全形了吧哈哈"];
 const halfJoke=t=>{let n=0;for(const c of t)n+=c.codePointAt(0);const m=(t.match(/[,.!?:;"]/)||[","])[0];
  return HALF_SAY[n%HALF_SAY.length]+"。分數沒有扣，幫你換成"+(HALF[m]?"「"+HALF[m]+"」":"「」")+"再算。"};
@@ -319,7 +331,7 @@ const halfJoke=t=>{let n=0;for(const c of t)n+=c.codePointAt(0);const m=(t.match
    引號裡的話算一個小句，冒號不算斷。寫的時候就會亮燈，所以規則要用玩家看得懂的話講。 */
 const FILL=/其實|基本上|真的是|可以說是|所謂的?|進行(?!中|曲|式)|的部分|的動作|就是說|來做一個|目前正在/;
 function headForm(raw,q){
- const t=toFull(raw).trim(),n=CH(t),u=numNorm(t),b=(q&&q.b)||"",all=[b,...((q&&q.notes)||[])].join("　");
+ const t=tidy(raw).trim(),n=CH(t),u=numNorm(t),b=(q&&q.b)||"",all=[b,...((q&&q.notes)||[])].join("　");
  const tb=topical(t,b),ta=topical(t,all),num=(numNorm(all).match(/\d+/g)||[]).some(x=>x!=="1"&&hasNorm(u,x)),nt=q?usedNotes(t,q).length:0;
  const flat=t.replace(/「[^」]*」/g,"話").replace(/\s+(?=[0-9A-Za-z])|([0-9A-Za-z%])\s+/g,"$1"),cl=flat.split(/[，。；！!？?、\s　]+/).filter(Boolean).length,letter=/^(您好|你好|大家好|哈囉|請問|各位)|想請問|謝謝(大家|您)/.test(t),se=flat.split(/[。！!？?]+/).filter(x=>x.trim()).length,f=(t.match(FILL)||[])[0];
  return [
@@ -328,17 +340,19 @@ function headForm(raw,q){
   ["夠短",n>=8&&n<=35,n<8?"太短了，讀者猜不到意思。":"超過 35 字。先刪掉不影響意思的字。",0],
   ["一口氣唸完",cl<=4&&se<=2&&!f,f?`「${f}」刪掉，意思一樣。`:"斷太多次了。留一件最重要的事就好。",0]];
 }
+/* 字數上限怎麼數：標題照舊，空格也算；廣告、回信、訊息不算空格（主持人看的量測就是這樣數的，「9400 元」不該比「9400元」多一個字）。畫面上的字數框用同一支 */
+const capLen=(g,s)=>CH(g.maxTip?String(s).replace(/\s/g,""):String(s).trim());
 function withCopyRule(g){
  if(!g||g.kind!=="write"||typeof g.score!=="function")return g;
  const inner=g.score;
  g.score=function(raw0,q,st){
   /* 半形標點先換成全形再算分，所以打半形不會吃虧；只在畫面上笑一句（主持人要的） */
-  const raw=toFull(raw0),s=inner(raw,q,st),c=copied(raw,q);
-  if(raw!==raw0)s.wink=halfJoke(raw0);
+  const raw=tidy(raw0),s=inner(raw,q,st),c=copied(raw,q);
+  if(toFull(raw0)!==raw0)s.wink=halfJoke(raw0);
   /* 字數上限：g.maxLen。標題 35：243 則真實標題中位數 28 字、九成在 33 字以內。
      261226 r9b（1-N08，主持人定案）：廣告 100、客服回信 80、群組訊息 80，擋整段貼上素材和筆記。可以送，但超過每字扣 2 分，最多扣 20。
      g.maxTip 是超過時的提示，沒寫就用標題的那句 */
-  const over=g.maxLen?CH(raw.trim())-g.maxLen:0;
+  const over=g.maxLen?capLen(g,raw0)-g.maxLen:0;
   if(over>0){const cut=Math.min(20,over*2); s.appeal=s.total=Math.max(0,s.appeal-cut);
    s.gateNote=[s.gateNote,`超過 ${g.maxLen} 字，${(s.appealName||"吸引力").replace(/\s/g,"")}少 ${cut} 分`].filter(Boolean).join("　");
    s.tips.unshift(`多了 ${over} 個字。${g.maxTip||`標題超過 ${g.maxLen} 字，讀者容易跳過。先刪掉不影響意思的字。`}`)}
