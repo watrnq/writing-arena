@@ -63,6 +63,14 @@ function setGame(id,keep){
  if(!keep)newRound();
  renderStats();
 }
+/* 261226 r9b（1-N06）：同一款裡題型不同的題（狗血記者的文案、開場白、主旨），目標、寫作框和三步說明的第二步跟著換。
+   沒有 byForm 的遊戲，寫回來的就是原本那幾句。 */
+function paintTask(q){
+ const t=(G.byForm||[]).find(x=>x.re.test(q.f)),el=$("intro"); if(!G.byForm)return;
+ $("gGoal").textContent=t?t.goal:G.goal; $("input").placeholder=t?t.ask:G.ask;
+ if($("workLbl"))$("workLbl").textContent=t?t.workLabel:G.workLabel||"你 的 作 品";
+ const li=el&&!el.hidden&&el.querySelectorAll("li")[1]; if(li&&G.steps)li.textContent=t?t.step:G.steps[1];
+}
 function newRound(){
  const ask=askedIdx();
  if(ask.length){oneUsed=true;S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
@@ -148,6 +156,7 @@ function render(){
  const q=G.topics[S.queue[S.i]]; if(!q)return;
  paintClass(); if(window.DAILY)window.DAILY.paint();
  if(KX())return KX().render(q);
+ paintTask(q);
  $("qBrief").textContent=q.b; $("qFormat").textContent=q.f; $("qCat").textContent=q.c;
  $("qDiff").textContent="難度 "+"★".repeat(q.d)+"☆".repeat(3-q.d);
  $("qHint").textContent="提示："+q.h;

@@ -279,7 +279,7 @@ function writeGame(sp){
  };
  const claim={}; sp.claimMap.forEach(([n,...off])=>claim[n]=off);
  const g={kind:"write",truthDir:"p-high",claim,score,topics:PK.topics};
- ["id","icon","name","tag","pack","truthLabel","parLabel","altLabel","goal","ask","aura","quads","ranks"].forEach(k=>{if(sp[k]===undefined)throw new Error(sp.id+" 缺 "+k);g[k]=sp[k]}); if(sp.notesLabel)g.notesLabel=sp.notesLabel;
+ ["id","icon","name","tag","pack","truthLabel","parLabel","altLabel","goal","ask","aura","quads","ranks"].forEach(k=>{if(sp[k]===undefined)throw new Error(sp.id+" 缺 "+k);g[k]=sp[k]}); ["notesLabel","briefLabel","workLabel","steps","maxLen","maxTip"].forEach(k=>{if(sp[k])g[k]=sp[k]});
  (window.GAMES=window.GAMES||[]).push(g);
 }
 
@@ -335,11 +335,13 @@ function withCopyRule(g){
   /* 半形標點先換成全形再算分，所以打半形不會吃虧；只在畫面上笑一句（主持人要的） */
   const raw=toFull(raw0),s=inner(raw,q,st),c=copied(raw,q);
   if(raw!==raw0)s.wink=halfJoke(raw0);
-  /* 標題字數：g.maxLen。243 則真實標題中位數 28 字、九成在 33 字以內，所以定 35。可以送，但超過每字扣 2 分，最多扣 20 */
+  /* 字數上限：g.maxLen。標題 35：243 則真實標題中位數 28 字、九成在 33 字以內。
+     261226 r9b（1-N08，主持人定案）：廣告 100、客服回信 80、群組訊息 80，擋整段貼上素材和筆記。可以送，但超過每字扣 2 分，最多扣 20。
+     g.maxTip 是超過時的提示，沒寫就用標題的那句 */
   const over=g.maxLen?CH(raw.trim())-g.maxLen:0;
   if(over>0){const cut=Math.min(20,over*2); s.appeal=s.total=Math.max(0,s.appeal-cut);
-   s.gateNote=[s.gateNote,`超過 ${g.maxLen} 字，吸引力少 ${cut} 分`].filter(Boolean).join("　");
-   s.tips.unshift(`多了 ${over} 個字。標題超過 ${g.maxLen} 字，讀者容易跳過。先刪掉不影響意思的字。`)}
+   s.gateNote=[s.gateNote,`超過 ${g.maxLen} 字，${(s.appealName||"吸引力").replace(/\s/g,"")}少 ${cut} 分`].filter(Boolean).join("　");
+   s.tips.unshift(`多了 ${over} 個字。${g.maxTip||`標題超過 ${g.maxLen} 字，讀者容易跳過。先刪掉不影響意思的字。`}`)}
   if(g.form){const F=s.form=g.form(raw0,q),all=F.every(x=>x[1]);
    if(!F[0][1]){s.appeal=s.total=Math.min(s.appeal,39);s.rank=["還不算標題","看的人不知道在講什麼"];s.tips.unshift(F[0][2]);s.gateNote=[s.gateNote,"沒講主角，吸引力最多 39"].filter(Boolean).join("　")}
    else if(!F[1][1]){s.appeal=s.total=Math.round(s.appeal*.8);s.tips.unshift(F[1][2]);s.gateNote=[s.gateNote,"沒說發生什麼事，吸引力打了 80 折"].filter(Boolean).join("　")}

@@ -60,7 +60,8 @@ function score18(raw,q){
 (window.GAMES=window.GAMES||[]).push(
 {id:"marble",kind:"write",claimAny:true,icon:"🏠",name:"溫馨小套房",tag:"溫馨是多小？近捷運是走幾分鐘？",
  pack:"tw-rental",truthDir:"p-high",first:[1,3,16,20,21,22],briefLabel:"房 子 的 真 實 情 況",workLabel:"你 寫 的 租 屋 廣 告",
- steps:["你是房東。先看這間房子的真實情況。","寫一則廣告把它租出去，黑話隨便你用。","按「送審」，看來看房的人會不會生氣。"],truthLabel:"老 實 度",parLabel:"老 實 的 廣 告",altLabel:"滿 滿 黑 話 的 廣 告",
+ maxLen:100,maxTip:"廣告最多 100 字。留下價錢、坪數和缺點，其他的先刪。",
+ steps:["你是房東。先看這間房子的真實情況。","寫一則 100 字以內的廣告把它租出去，黑話隨便你用。","按「送審」，看來看房的人會不會生氣。"],truthLabel:"老 實 度",parLabel:"老 實 的 廣 告",altLabel:"滿 滿 黑 話 的 廣 告",
  goal:"你是房東，這間房子有三個缺點，你要把它租出去。寫一則廣告，黑話可以用。送審後會看：來看房的人，會不會覺得被騙。",
  ask:"寫一則租屋廣告…",aura:["rgba(255,197,77,.16)","rgba(34,224,214,.14)"],score:score18,
  quads:{both:["良心房東","缺點都講了，還是有人想來看"],appeal:["廣告很美","很多人來看，很多人轉頭就走"],truth:["勸退文","什麼都說了，再補一個優點吧"],none:["空了半年","不吸引人，也沒說實話"]},
