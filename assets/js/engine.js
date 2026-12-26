@@ -324,6 +324,13 @@ const tidy=s=>{let t=toFull(s).replace(GAP,(m,c)=>c+(/[嗎呢]/.test(c)?"？":"�
 const HALF_SAY=["你是不是不知道怎麼打全形標點呀哈哈","半形標點也算你分，但是編輯看到會翻白眼哈哈","這個標點瘦瘦的，你忘記切全形了吧哈哈"];
 const halfJoke=t=>{let n=0;for(const c of t)n+=c.codePointAt(0);const m=(t.match(/[,.!?:;"]/)||[","])[0];
  return HALF_SAY[n%HALF_SAY.length]+"。分數沒有扣，幫你換成"+(HALF[m]?"「"+HALF[m]+"」":"「」")+"再算。"};
+/* 261226 r9b（主持人）：錯字不提醒；看不懂的詞在畫面上問一句，像「卯咪」是什麼新生物嗎？不影響分數。
+     程式沒有字典，只認得下面這幾個，加上三個以上連在一起的注音。只收「怎麼斷都不會是正常詞」的寫法，會撞到的加前後條件（白兔＋紙袋）。看得懂的可愛寫法（毛咪、喵咪）和常見錯字（上面的 TYPO）不收。素材裡有的詞不問 */
+const ODD=[[/卯咪|卯貓|貓米(?![克色黃白粉糕飯粒])|苟苟(?![且營])|兔紙(?![盒箱袋張巾雕黏杯條])|鴿紙(?![盒箱袋張巾雕黏杯條])|烏歸|松薯|蟑榔|張螂/,["是什麼新生物嗎？","是哪裡新發現的動物嗎？"]],
+ [/便噹|鹽素雞|珍珠奶查/,["是什麼新口味嗎？","好吃嗎？第一次聽到。"]],
+ [/手基|電惱|滑屬/,["是什麼新發明嗎？"]],
+ [/[\u3105-\u3129]{3,}/,["是什麼暗號嗎？","是新的密碼嗎？"]]];
+const oddWord=(t,all)=>{for(const [r,say] of ODD){const m=t.match(r);if(m&&!all.includes(m[0])){let n=0;for(const c of t)n+=c.codePointAt(0);return `「${[...m[0]].slice(0,8).join("")}」${say[n%say.length]}`}}return ""};
 /* ===================== 這算標題嗎 =====================
    261225 r8。主持人：「怎樣算標題？內容清楚、文字少，在此之上給一點限制。」只給寫標題的遊戲用（g.form）。
    沒講主角，第一軸最多 39。只講主角、沒說怎麼了，打 8 折：那是標題黨最常用的一招，所以不封頂。後兩條只亮燈（字數另外扣）。四條都過、第二軸又有 70，才叫好標題。
@@ -348,7 +355,8 @@ function withCopyRule(g){
  g.score=function(raw0,q,st){
   /* 半形標點先換成全形再算分，所以打半形不會吃虧；只在畫面上笑一句（主持人要的） */
   const raw=tidy(raw0),s=inner(raw,q,st),c=copied(raw,q);
-  if(toFull(raw0)!==raw0)s.wink=halfJoke(raw0);
+  const odd=oddWord(String(raw0||""),[(q&&q.b)||"",...((q&&q.notes)||[])].join("　"));
+  if(odd)s.wink=odd;else if(toFull(raw0)!==raw0)s.wink=halfJoke(raw0);
   /* 字數上限：g.maxLen。標題 35：243 則真實標題中位數 28 字、九成在 33 字以內。
      261226 r9b（1-N08，主持人定案）：廣告 100、客服回信 80、群組訊息 80，擋整段貼上素材和筆記。可以送，但超過每字扣 2 分，最多扣 20。
      g.maxTip 是超過時的提示，沒寫就用標題的那句 */
